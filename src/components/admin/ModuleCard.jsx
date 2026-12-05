@@ -1,15 +1,16 @@
 import { useState } from 'react'
-import { ArrowUp, ArrowDown, Pencil, Trash2, Save, X, Plus } from 'lucide-react'
+import { ArrowUp, ArrowDown, Pencil, Trash2, Save, X, Plus, CheckCheck } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { reorder, savePositions } from '../../lib/order'
 import ActivityRow from './ActivityRow'
 
-export default function ModuleCard({ mod, index, count, selected, onToggle, onMove, onChange }) {
+export default function ModuleCard({ mod, index, count, selected, onToggle, onToggleAll, onMove, onChange }) {
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState(mod.name)
   const [newNames, setNewNames] = useState('')
   const [error, setError] = useState('')
   const acts = mod.activities
+  const allChecked = acts.length > 0 && acts.every((a) => selected.has(a.id))
 
   async function saveName() {
     const clean = name.trim()
@@ -62,6 +63,9 @@ export default function ModuleCard({ mod, index, count, selected, onToggle, onMo
           <>
             <h3>{index + 1}. {mod.name}</h3>
             <small>{acts.length} actividades</small>
+            <button className="btn-link" onClick={() => onToggleAll(mod)} disabled={acts.length === 0}>
+              <CheckCheck size={15} />{allChecked ? 'Quitar selección' : 'Seleccionar todas'}
+            </button>
             <button className="btn-link" onClick={() => onMove(index, -1)} disabled={index === 0} aria-label="Subir tema">
               <ArrowUp size={15} />
             </button>
