@@ -1,0 +1,841 @@
+diff --git a/src/App.jsx b/src/App.jsx
+index d3f0abc..5c3fc87 100644
+--- a/src/App.jsx
++++ b/src/App.jsx
+@@ -8,6 +8,7 @@ import GroupsTab from './pages/admin/GroupsTab'
+ import BackupTab from './pages/admin/BackupTab'
+ import ModulesTab from './pages/admin/ModulesTab'
+ import ProgressTab from './pages/admin/ProgressTab'
++import BadgesTab from './pages/admin/BadgesTab'
+ 
+ export default function App() {
+   return (
+@@ -19,6 +20,7 @@ export default function App() {
+         <Route path="/admin" element={<Admin />}>
+           <Route index element={<Navigate to="progress" replace />} />
+           <Route path="progress" element={<ProgressTab />} />
++          <Route path="badges" element={<BadgesTab />} />
+           <Route path="modules" element={<ModulesTab />} />
+           <Route path="groups" element={<GroupsTab />} />
+           <Route path="backup" element={<BackupTab />} />
+diff --git a/src/badges.css b/src/badges.css
+new file mode 100644
+index 0000000..9b06d2b
+--- /dev/null
++++ b/src/badges.css
+@@ -0,0 +1,99 @@
++/* ---------- Insignias ---------- */
++.badge-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 8px; }
++
++.badge-card {
++  --tier: #d1d5db;
++  position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px;
++  padding: 18px 12px 14px; text-align: center; color: var(--text);
++  background: #fff; border: 2px solid var(--tier); border-radius: 18px;
++  animation: badge-pop .55s cubic-bezier(.2, 1.4, .4, 1) both;
++  animation-delay: calc(var(--i) * 90ms);
++  transition: transform .18s, box-shadow .18s;
++}
++.badge-card:hover { transform: translateY(-4px) scale(1.03); box-shadow: 0 10px 22px rgba(0, 0, 0, .1); }
++.badge-card:active { transform: scale(.96); }
++.badge-card:focus-visible { outline: 3px solid var(--c); outline-offset: 2px; }
++.badge-card.t-bronze { --tier: #c2742b; }
++.badge-card.t-silver { --tier: #94a3b8; }
++.badge-card.t-gold { --tier: #f59e0b; background: linear-gradient(160deg, #fff 55%, #fef3c7); }
++.badge-card.locked { background: #f9fafb; }
++.badge-card.locked .badge-medal { background: #e5e7eb; color: #9ca3af; }
++.badge-card.locked .badge-count, .badge-card.locked .badge-label { color: var(--muted); }
++
++.badge-medal {
++  position: relative; width: 62px; height: 62px; border-radius: 50%;
++  display: flex; align-items: center; justify-content: center; margin-bottom: 6px;
++  background: var(--soft); color: var(--c); box-shadow: 0 0 0 4px #fff, 0 0 0 6px var(--tier);
++}
++.badge-card:hover .badge-medal svg { animation: badge-wiggle .5s ease; }
++.badge-card.t-gold .badge-medal::after {
++  content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
++  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, .85) 50%, transparent 65%);
++  background-size: 250% 100%; animation: badge-shine 2.8s ease-in-out infinite;
++}
++.badge-count { font-size: 34px; font-weight: 900; line-height: 1; color: var(--c); font-variant-numeric: tabular-nums; }
++.badge-label { font-size: 14px; font-weight: 900; }
++.badge-desc { line-height: 1.25; }
++.badge-tier {
++  margin-top: 6px; font-size: 11px; font-weight: 900; padding: 2px 10px; border-radius: 20px;
++  background: var(--tier); color: #fff;
++}
++.badge-card.locked .badge-tier { background: #e5e7eb; color: var(--muted); }
++.badge-next { color: var(--c); }
++
++/* Chispas al tocar la insignia */
++.burst { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
++.burst i {
++  position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%;
++  background: var(--c); animation: badge-burst .7s ease-out forwards;
++}
++.burst i:nth-child(odd) { background: #f59e0b; }
++
++@keyframes badge-pop { from { opacity: 0; transform: translateY(14px) scale(.7); } to { opacity: 1; transform: none; } }
++@keyframes badge-wiggle { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-16deg) scale(1.15); } 60% { transform: rotate(12deg) scale(1.15); } }
++@keyframes badge-shine { 0% { background-position: 150% 0; } 60%, 100% { background-position: -100% 0; } }
++@keyframes badge-burst { to { transform: rotate(var(--a)) translateY(-52px) scale(.3); opacity: 0; } }
++
++/* ---------- Asistencia y racha ---------- */
++.attendance { overflow: visible; }
++.streak-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
++.streak-flame { width: 58px; height: 58px; border-radius: 50%; background: #f3f4f6; color: #9ca3af; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
++.streak-flame.lit { background: #ffedd5; color: #ea580c; }
++.streak-flame.lit svg { fill: #fdba74; transform-origin: 50% 90%; animation: flame 1.4s ease-in-out infinite; }
++.streak-number { font-size: 36px; font-weight: 900; line-height: 1; color: #ea580c; }
++.streak-text { font-size: 16px; font-weight: 900; }
++.streak-sub { display: block; }
++.streak-facts { margin-left: auto; display: grid; gap: 4px; font-size: 13px; font-weight: 700; color: var(--muted); }
++.streak-facts span { display: inline-flex; align-items: center; gap: 6px; }
++.streak-facts b { color: var(--text); }
++
++.cal { list-style: none; display: flex; flex-wrap: wrap; gap: 10px 8px; }
++.cal-cell { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 46px; animation: badge-pop .4s ease both; animation-delay: calc(var(--i) * 35ms); }
++.cal-box { width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; border: 2px dashed #d1d5db; color: #fff; }
++.cal-cell.yes .cal-box { background: var(--green); border: 2px solid var(--green); }
++.cal-cell.streak .cal-box { background: linear-gradient(160deg, #fb923c, #ea580c); border-color: #ea580c; box-shadow: 0 2px 8px rgba(234, 88, 12, .35); }
++.cal-cell.streak small { color: #c2410c; font-weight: 900; }
++.cal-cell.no .cal-box { background: #f9fafb; }
++.cal-range { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 13px; font-weight: 700; color: var(--muted); }
++.cal-range b { color: var(--text); }
++.cal-arrow { color: #9ca3af; }
++
++@keyframes flame { 0%, 100% { transform: scale(1) rotate(-3deg); } 50% { transform: scale(1.12) rotate(3deg); } }
++
++/* ---------- Admin ---------- */
++.badge-th { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 900; }
++.stepper { display: inline-flex; align-items: center; gap: 6px; }
++.stepper b { min-width: 18px; font-size: 16px; font-weight: 900; color: #9ca3af; }
++.stepper .btn-link { padding: 4px 7px; }
++.pause { display: inline-flex; align-items: center; gap: 6px; }
++.pause input { margin-bottom: 0; padding: 4px 6px; font-size: 13px; }
++
++@media (max-width: 640px) {
++  .badge-grid { grid-template-columns: repeat(2, 1fr); }
++  .streak-facts { margin-left: 0; }
++}
++@media (prefers-reduced-motion: reduce) {
++  .badge-card, .cal-cell, .streak-flame.lit svg, .badge-card.t-gold .badge-medal::after,
++  .badge-card:hover .badge-medal svg { animation: none; }
++  .burst i { animation-duration: .01s; }
++}
+diff --git a/src/components/AttendanceCalendar.jsx b/src/components/AttendanceCalendar.jsx
+new file mode 100644
+index 0000000..5af653e
+--- /dev/null
++++ b/src/components/AttendanceCalendar.jsx
+@@ -0,0 +1,54 @@
++import { Flame, Check, Trophy } from 'lucide-react'
++import { formatDate, shortDate } from '../lib/format'
++
++export default function AttendanceCalendar({ attendance }) {
++  if (!attendance?.first_date) {
++    return <p className="sub">Su calendario aparece cuando se registre su primera asistencia.</p>
++  }
++
++  const { classes, streak, best_streak, attended, first_date, paused_on } = attendance
++  const streakFrom = classes.length - streak // las últimas `streak` clases forman la racha
++
++  return (
++    <div className="card padded attendance">
++      <div className="streak-head">
++        <div className={`streak-flame${streak > 0 ? ' lit' : ''}`}>
++          <Flame size={34} />
++        </div>
++        <div>
++          <b className="streak-number">{streak}</b>
++          <span className="streak-text"> {streak === 1 ? 'clase seguida' : 'clases seguidas'}</span>
++          <small className="streak-sub">
++            {streak > 0 ? '¡Sigue así!' : 'La racha empieza en su próxima clase'}
++          </small>
++        </div>
++        <div className="streak-facts">
++          <span><Trophy size={14} />Mejor racha: <b>{best_streak}</b></span>
++          <span><Check size={14} />Asistió a <b>{attended}</b> de <b>{classes.length}</b> clases</span>
++        </div>
++      </div>
++
++      <ol className="cal">
++        {classes.map((c, i) => (
++          <li
++            key={c.date}
++            className={`cal-cell ${c.attended ? 'yes' : 'no'}${c.attended && i >= streakFrom ? ' streak' : ''}`}
++            style={{ '--i': Math.min(i, 30) }}
++            title={`${formatDate(c.date)}: ${c.attended ? 'asistió' : 'faltó'}`}
++          >
++            <span className="cal-box">{c.attended ? <Check size={16} /> : null}</span>
++            <small>{shortDate(c.date)}</small>
++          </li>
++        ))}
++      </ol>
++
++      <p className="cal-range">
++        <span>Primera clase: <b>{formatDate(first_date)}</b></span>
++        <span className="cal-arrow">→</span>
++        {paused_on
++          ? <span>En pausa desde: <b>{formatDate(paused_on)}</b></span>
++          : <span><b>Actualidad</b></span>}
++      </p>
++    </div>
++  )
++}
+diff --git a/src/components/BadgeCard.jsx b/src/components/BadgeCard.jsx
+new file mode 100644
+index 0000000..fe404d9
+--- /dev/null
++++ b/src/components/BadgeCard.jsx
+@@ -0,0 +1,35 @@
++import { useState } from 'react'
++import { tierFor, nextTier } from '../lib/badges'
++import { useCountUp } from '../lib/useCountUp'
++
++export default function BadgeCard({ badge, count, index }) {
++  const { icon: Icon } = badge
++  const shown = useCountUp(count)
++  const tier = tierFor(count)
++  const next = nextTier(count)
++  const [burst, setBurst] = useState(0)
++
++  return (
++    <button
++      type="button"
++      className={`badge-card ${tier ? `t-${tier.key}` : 'locked'}`}
++      style={{ '--c': badge.color, '--soft': badge.soft, '--i': index }}
++      onClick={() => setBurst((b) => b + 1)}
++      aria-label={`${badge.label}: ${count} ${count === 1 ? 'vez' : 'veces'}`}
++    >
++      <span className="badge-medal">
++        <Icon size={30} />
++        {burst > 0 && (
++          <span key={burst} className="burst" aria-hidden="true">
++            {Array.from({ length: 8 }, (_, k) => <i key={k} style={{ '--a': `${k * 45}deg` }} />)}
++          </span>
++        )}
++      </span>
++      <b className="badge-count">{shown}</b>
++      <span className="badge-label">{badge.label}</span>
++      <small className="badge-desc">{badge.desc}</small>
++      <span className="badge-tier">{tier ? tier.label : 'Por ganar'}</span>
++      {next && count > 0 && <small className="badge-next">{next.missing} más para {next.label}</small>}
++    </button>
++  )
++}
+diff --git a/src/components/admin/StudentRow.jsx b/src/components/admin/StudentRow.jsx
+index 9ca8317..4308e83 100644
+--- a/src/components/admin/StudentRow.jsx
++++ b/src/components/admin/StudentRow.jsx
+@@ -23,6 +23,13 @@ export default function StudentRow({ student, onChange }) {
+     }
+   }
+ 
++  async function setPause(value) {
++    const { error } = await supabase
++      .from('students').update({ paused_on: value || null }).eq('id', student.id)
++    if (error) setError(error.message)
++    else { setError(''); onChange() }
++  }
++
+   async function remove() {
+     if (!window.confirm(`¿Eliminar a ${student.name}? También se borra todo su avance.`)) return
+     const { error } = await supabase.from('students').delete().eq('id', student.id)
+@@ -55,6 +62,10 @@ export default function StudentRow({ student, onChange }) {
+         </>
+       ) : (
+         <>
++          <label className="pause" title="Si dejó de venir, pon la fecha desde la que está en pausa. Vacío = sigue activo.">
++            <small>En pausa desde</small>
++            <input type="date" value={student.paused_on || ''} onChange={(e) => setPause(e.target.value)} />
++          </label>
+           <CopyButton text={studentLink(student.token)} label="Copiar link" />
+           <button className="btn-link" onClick={() => setEditing(true)} aria-label="Renombrar">
+             <Pencil size={15} />
+diff --git a/src/lib/badges.js b/src/lib/badges.js
+new file mode 100644
+index 0000000..472bc91
+--- /dev/null
++++ b/src/lib/badges.js
+@@ -0,0 +1,27 @@
++import { CalendarCheck, MessageCircle, Focus, HandHeart, Bug } from 'lucide-react'
++
++// Insignias de habilidades blandas. `key` es el valor guardado en badges.type
++export const BADGES = [
++  { key: 'attendance', label: 'Asistencia', desc: 'Clases a las que vino', icon: CalendarCheck, color: '#16a34a', soft: '#dcfce7' },
++  { key: 'participation', label: 'Participación', desc: 'Veces que participó en clase', icon: MessageCircle, color: '#2563eb', soft: '#dbeafe' },
++  { key: 'focus', label: 'Concentración', desc: 'Veces que trabajó sin distracciones', icon: Focus, color: '#7c3aed', soft: '#ede9fe' },
++  { key: 'help', label: 'Ayuda', desc: 'Veces que ayudó a otros', icon: HandHeart, color: '#db2777', soft: '#fce7f3' },
++  { key: 'bugs', label: 'Resolver bugs', desc: 'Bugs que encontró y resolvió', icon: Bug, color: '#ea580c', soft: '#ffedd5' },
++]
++
++// Niveles según cuántas veces la ha ganado
++const TIERS = [
++  { key: 'gold', label: 'Oro', min: 10 },
++  { key: 'silver', label: 'Plata', min: 5 },
++  { key: 'bronze', label: 'Bronce', min: 1 },
++]
++
++export function tierFor(count) {
++  return TIERS.find((t) => count >= t.min) ?? null
++}
++
++// Siguiente nivel por alcanzar, o null si ya es oro
++export function nextTier(count) {
++  const higher = [...TIERS].reverse().find((t) => t.min > count)
++  return higher ? { ...higher, missing: higher.min - count } : null
++}
+diff --git a/src/lib/useCountUp.js b/src/lib/useCountUp.js
+new file mode 100644
+index 0000000..c68545d
+--- /dev/null
++++ b/src/lib/useCountUp.js
+@@ -0,0 +1,25 @@
++import { useEffect, useState } from 'react'
++
++const prefersReducedMotion = () =>
++  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
++
++// Número que sube de 0 hasta `target` con una animación suave
++export function useCountUp(target, ms = 900) {
++  const reduced = prefersReducedMotion()
++  const [value, setValue] = useState(reduced ? target : 0)
++
++  useEffect(() => {
++    if (reduced) return
++    let raf, start
++    const tick = (t) => {
++      start ??= t
++      const p = Math.min((t - start) / ms, 1)
++      setValue(Math.round(target * (1 - Math.pow(1 - p, 3))))
++      if (p < 1) raf = requestAnimationFrame(tick)
++    }
++    raf = requestAnimationFrame(tick)
++    return () => cancelAnimationFrame(raf)
++  }, [target, ms, reduced])
++
++  return reduced ? target : value
++}
+diff --git a/src/main.jsx b/src/main.jsx
+index 755aa3e..4ea3726 100644
+--- a/src/main.jsx
++++ b/src/main.jsx
+@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
+ import { HashRouter } from 'react-router-dom'
+ import App from './App.jsx'
+ import './index.css'
++import './badges.css'
+ 
+ createRoot(document.getElementById('root')).render(
+   <StrictMode>
+diff --git a/src/pages/Admin.jsx b/src/pages/Admin.jsx
+index 1da43d9..6c56fc9 100644
+--- a/src/pages/Admin.jsx
++++ b/src/pages/Admin.jsx
+@@ -1,6 +1,6 @@
+ import { useEffect, useState } from 'react'
+ import { NavLink, Outlet } from 'react-router-dom'
+-import { LogOut, Users, Layers, Database, ListChecks } from 'lucide-react'
++import { LogOut, Users, Layers, Database, ListChecks, Sparkles } from 'lucide-react'
+ import { supabase } from '../lib/supabase'
+ import AdminLogin from '../components/admin/AdminLogin'
+ 
+@@ -28,6 +28,7 @@ export default function Admin() {
+ 
+       <nav className="tabs">
+         <NavLink to="/admin/progress"><ListChecks size={16} />Marcar avance</NavLink>
++        <NavLink to="/admin/badges"><Sparkles size={16} />Clase: insignias</NavLink>
+         <NavLink to="/admin/modules"><Layers size={16} />Temas y actividades</NavLink>
+         <NavLink to="/admin/groups"><Users size={16} />Grupos y estudiantes</NavLink>
+         <NavLink to="/admin/backup"><Database size={16} />Respaldo CSV</NavLink>
+diff --git a/src/pages/Student.jsx b/src/pages/Student.jsx
+index 99053aa..34cf13a 100644
+--- a/src/pages/Student.jsx
++++ b/src/pages/Student.jsx
+@@ -1,12 +1,15 @@
+ import { useEffect, useState } from 'react'
+ import { Link, useParams } from 'react-router-dom'
+-import { ChevronLeft, Star, Users, School, Target, Check, Circle, Flag, Clock } from 'lucide-react'
++import { ChevronLeft, Star, Users, School, Target, Check, Circle, Flag, Clock, Flame } from 'lucide-react'
+ import { supabase } from '../lib/supabase'
+ import { formatDate, percent } from '../lib/format'
+ import { currentModuleIndex, moduleStatus } from '../lib/modules'
++import { BADGES } from '../lib/badges'
+ import Avatar from '../components/Avatar'
+ import StatCard from '../components/StatCard'
+ import ProgressChart from '../components/ProgressChart'
++import BadgeCard from '../components/BadgeCard'
++import AttendanceCalendar from '../components/AttendanceCalendar'
+ 
+ const STATUS = {
+   done: { label: 'Terminado', icon: Check },
+@@ -55,13 +58,24 @@ export default function Student() {
+         <StatCard icon={Star} value={data.points} label="Puntos" />
+         <StatCard icon={Users} value={`${data.rank}° de ${data.of}`} label="Lugar en su grupo" />
+         <StatCard icon={School} value={`${data.global_rank}° de ${data.global_of}`} label="Lugar en la escuela" />
++        <StatCard icon={Flame} value={data.attendance?.streak ?? 0} label="Clases seguidas" />
+         <StatCard icon={Target} value={`${percent(data.done, total)}%`} label={`${data.done} de ${total} actividades`} />
+       </div>
+ 
++      <h2>Sus insignias</h2>
++      <div className="badge-grid">
++        {BADGES.map((b, i) => (
++          <BadgeCard key={b.key} badge={b} count={data.badges?.[b.key] ?? 0} index={i} />
++        ))}
++      </div>
++
++      <h2>Asistencia</h2>
++      <AttendanceCalendar attendance={data.attendance} />
++
+       <h2>Evolución de puntos</h2>
+       <div className="card padded"><ProgressChart history={data.history} /></div>
+ 
+-      <h2>Su camino</h2>
++      <h2>Su camino técnico</h2>
+       <div className="modules">
+         {data.modules.map((m, i) => {
+           const key = moduleStatus(i, current)
+diff --git a/src/pages/admin/BadgesTab.jsx b/src/pages/admin/BadgesTab.jsx
+new file mode 100644
+index 0000000..ad39a7c
+--- /dev/null
++++ b/src/pages/admin/BadgesTab.jsx
+@@ -0,0 +1,170 @@
++import { useCallback, useEffect, useState } from 'react'
++import { CheckCheck, Minus, Plus } from 'lucide-react'
++import { supabase } from '../../lib/supabase'
++import { useGroups } from '../../lib/useGroups'
++import { BADGES } from '../../lib/badges'
++import { formatDate } from '../../lib/format'
++import Avatar from '../../components/Avatar'
++
++const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Cancun' })
++const key = (studentId, type) => `${studentId}:${type}`
++
++export default function BadgesTab() {
++  const { groups, groupId, setGroupId } = useGroups()
++  const [date, setDate] = useState(today())
++  const [students, setStudents] = useState(null)
++  const [marks, setMarks] = useState({}) // "studentId:type" -> cantidad
++  const [error, setError] = useState('')
++
++  const load = useCallback(async () => {
++    if (!groupId || !date) return
++    const st = await supabase
++      .from('students').select('id, name, paused_on').eq('group_id', groupId).order('name')
++    if (st.error) return setError(st.error.message)
++
++    const map = {}
++    const ids = st.data.map((s) => s.id)
++    if (ids.length) {
++      const bd = await supabase
++        .from('badges').select('student_id, type, qty').eq('badge_date', date).in('student_id', ids)
++      if (bd.error) return setError(bd.error.message)
++      bd.data.forEach((b) => { map[key(b.student_id, b.type)] = b.qty })
++    }
++    setError('')
++    setStudents(st.data)
++    setMarks(map)
++  }, [groupId, date])
++
++  useEffect(() => { load() }, [load])
++
++  // Al cambiar de grupo o fecha se vacía la tabla para no mostrar datos viejos
++  const changeGroup = (id) => { setStudents(null); setGroupId(id) }
++  const changeDate = (d) => { setStudents(null); setDate(d) }
++
++  // Guarda la cantidad (0 = quitar la insignia). Se muestra al instante y se corrige si falla.
++  async function setQty(studentId, type, qty) {
++    const k = key(studentId, type)
++    setMarks((prev) => {
++      const next = { ...prev }
++      if (qty > 0) next[k] = qty
++      else delete next[k]
++      return next
++    })
++    const { error } = qty > 0
++      ? await supabase.from('badges').upsert(
++          { student_id: studentId, badge_date: date, type, qty },
++          { onConflict: 'student_id,badge_date,type' })
++      : await supabase.from('badges').delete()
++          .eq('student_id', studentId).eq('badge_date', date).eq('type', type)
++    if (error) {
++      setError('No se pudo guardar: ' + error.message)
++      load()
++    }
++  }
++
++  async function allPresent() {
++    const missing = students.filter((s) => !marks[key(s.id, 'attendance')])
++    if (!missing.length) return
++    const { error } = await supabase.from('badges').insert(
++      missing.map((s) => ({ student_id: s.id, badge_date: date, type: 'attendance', qty: 1 })))
++    if (error) return setError('No se pudo guardar: ' + error.message)
++    setMarks((prev) => {
++      const next = { ...prev }
++      missing.forEach((s) => { next[key(s.id, 'attendance')] = 1 })
++      return next
++    })
++  }
++
++  const present = students?.filter((s) => marks[key(s.id, 'attendance')]).length ?? 0
++
++  return (
++    <>
++      <div className="inline-form">
++        <label className="inline-label">
++          Grupo
++          <select value={groupId} onChange={(e) => changeGroup(e.target.value)}>
++            {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
++          </select>
++        </label>
++        <label className="inline-label">
++          Fecha de la clase
++          <input type="date" value={date} onChange={(e) => changeDate(e.target.value)} />
++        </label>
++        <button type="button" onClick={allPresent} disabled={!students?.length}>
++          <CheckCheck size={15} />Todos presentes
++        </button>
++      </div>
++      <p className="sub">
++        Un clic marca o quita la insignia. Ayuda se puede sumar varias veces. Una clase cuenta para la racha
++        cuando marcas asistencia a al menos una persona ese día.
++        {students && ` ${formatDate(date)}: ${present} de ${students.length} presentes.`}
++      </p>
++      {error && <p className="error">{error}</p>}
++
++      {!students ? (
++        <p className="msg">Cargando…</p>
++      ) : students.length === 0 ? (
++        <p className="msg">Este grupo no tiene estudiantes.</p>
++      ) : (
++        <div className="card">
++          <table className="matrix">
++            <thead>
++              <tr>
++                <th className="sticky">Estudiante</th>
++                {BADGES.map((b) => (
++                  <th key={b.key} className="center">
++                    <span className="badge-th" style={{ color: b.color }}><b.icon size={16} />{b.label}</span>
++                  </th>
++                ))}
++              </tr>
++            </thead>
++            <tbody>
++              {students.map((s) => (
++                <tr key={s.id}>
++                  <td className="sticky">
++                    <div className="student-cell">
++                      <Avatar name={s.name} />
++                      <div>
++                        <span className="name-text">{s.name}</span>
++                        {s.paused_on && <small>En pausa desde {formatDate(s.paused_on)}</small>}
++                      </div>
++                    </div>
++                  </td>
++                  {BADGES.map((b) => {
++                    const qty = marks[key(s.id, b.key)] || 0
++                    return (
++                      <td key={b.key} className="center">
++                        {b.key === 'help' ? (
++                          <span className="stepper">
++                            <button type="button" className="btn-link" disabled={qty === 0}
++                              onClick={() => setQty(s.id, 'help', qty - 1)}
++                              aria-label={`Quitar una ayuda a ${s.name}`}><Minus size={14} /></button>
++                            <b style={{ color: qty ? b.color : undefined }}>{qty}</b>
++                            <button type="button" className="btn-link"
++                              onClick={() => setQty(s.id, 'help', qty + 1)}
++                              aria-label={`Sumar una ayuda a ${s.name}`}><Plus size={14} /></button>
++                          </span>
++                        ) : (
++                          <button
++                            type="button"
++                            className={`cell${qty ? ' on' : ''}`}
++                            style={qty ? { background: b.color, borderColor: b.color } : undefined}
++                            onClick={() => setQty(s.id, b.key, qty ? 0 : 1)}
++                            aria-pressed={!!qty}
++                            aria-label={`${s.name}: ${b.label}`}
++                          >
++                            {qty ? <b.icon size={15} /> : null}
++                          </button>
++                        )}
++                      </td>
++                    )
++                  })}
++                </tr>
++              ))}
++            </tbody>
++          </table>
++        </div>
++      )}
++    </>
++  )
++}
+diff --git a/src/pages/admin/GroupsTab.jsx b/src/pages/admin/GroupsTab.jsx
+index 1f84b7f..83f8c7a 100644
+--- a/src/pages/admin/GroupsTab.jsx
++++ b/src/pages/admin/GroupsTab.jsx
+@@ -12,7 +12,7 @@ export default function GroupsTab() {
+   const load = useCallback(async () => {
+     const { data, error } = await supabase
+       .from('groups')
+-      .select('id, name, token, pts_per_activity, students(id, name, token)')
++      .select('id, name, token, pts_per_activity, students(id, name, token, paused_on)')
+       .order('name')
+       .order('name', { referencedTable: 'students' })
+     if (error) setError(error.message)
+diff --git a/supabase/badges.sql b/supabase/badges.sql
+new file mode 100644
+index 0000000..bce3540
+--- /dev/null
++++ b/supabase/badges.sql
+@@ -0,0 +1,248 @@
++-- ============================================================
++-- Insignias (habilidades blandas) + racha de asistencia
++-- Ejecutar completo en Supabase > SQL Editor.
++-- ============================================================
++
++-- 1) Puntos por insignia (por grupo) y fecha de pausa (por estudiante)
++alter table public.groups   add column if not exists pts_per_badge integer not null default 100;
++alter table public.students add column if not exists paused_on date;
++
++-- 2) Tabla de insignias: una fila por estudiante, día y tipo.
++--    qty solo puede ser > 1 en 'help' (puede ayudar varias veces en la misma clase).
++create table if not exists public.badges (
++  student_id uuid    not null references public.students(id) on delete cascade,
++  badge_date date    not null,
++  type       text    not null check (type in ('attendance','participation','focus','help','bugs')),
++  qty        integer not null default 1 check (qty > 0),
++  primary key (student_id, badge_date, type),
++  check (type = 'help' or qty = 1)
++);
++create index if not exists badges_date_idx on public.badges (badge_date);
++
++-- 3) Solo la maestra (sesión iniciada) puede leer/escribir la tabla.
++--    El público ve los datos únicamente a través de las funciones get_*.
++alter table public.badges enable row level security;
++drop policy if exists "maestra gestiona badges" on public.badges;
++create policy "maestra gestiona badges" on public.badges
++  for all to authenticated using (true) with check (true);
++
++-- ============================================================
++-- get_student: puntos con insignias, insignias, racha y calendario
++-- ============================================================
++create or replace function public.get_student(p_token text)
++returns jsonb
++language sql stable security definer set search_path = public
++as $$
++with me as (select * from students where token = p_token),
++mg as (select g.* from groups g join me on me.group_id = g.id),
++all_s as (
++  select s.id, s.group_id,
++         (select count(*) from progress p where p.student_id = s.id) as done,
++         (select count(*) from progress p where p.student_id = s.id) * g.pts_per_activity
++           + coalesce((select sum(b.qty) from badges b where b.student_id = s.id), 0) * g.pts_per_badge
++           as points
++  from students s join groups g on g.id = s.group_id
++),
++ranked as (
++  select all_s.*,
++         rank()   over (partition by group_id order by points desc) as grk,
++         count(*) over (partition by group_id) as gn,
++         rank()   over (order by points desc) as xrk,
++         count(*) over () as xn
++  from all_s
++),
++mine as (select ranked.* from ranked join me on me.id = ranked.id),
++mods as (
++  select jsonb_agg(jsonb_build_object(
++      'id', m.id, 'name', m.name,
++      'activities', coalesce((
++        select jsonb_agg(jsonb_build_object(
++            'id', a.id, 'name', a.name,
++            'done', p.student_id is not null, 'date', p.completed_on
++          ) order by a.pos)
++        from activities a
++        left join progress p on p.activity_id = a.id and p.student_id = (select id from me)
++        where a.module_id = m.id
++      ), '[]'::jsonb)
++    ) order by m.pos) as j
++  from modules m
++  where m.group_id = (select group_id from me)
++),
++-- Evolución de puntos: actividades + insignias, acumulado por fecha
++hist as (
++  select jsonb_agg(jsonb_build_object('date', d, 'points', cum) order by d) as j
++  from (
++    select d, sum(pts) over (order by d) as cum
++    from (
++      select d, sum(pts) as pts
++      from (
++        select p.completed_on as d, (select pts_per_activity from mg) as pts
++        from progress p where p.student_id = (select id from me)
++        union all
++        select b.badge_date, b.qty * (select pts_per_badge from mg)
++        from badges b where b.student_id = (select id from me)
++      ) u
++      group by d
++    ) x
++  ) y
++),
++-- Conteo por insignia
++bc as (
++  select b.type, sum(b.qty)::int as n
++  from badges b where b.student_id = (select id from me)
++  group by b.type
++),
++-- Una "clase" = fecha en la que alguien del grupo tiene asistencia
++classes as (
++  select distinct b.badge_date as d
++  from badges b join students s on s.id = b.student_id
++  where b.type = 'attendance' and s.group_id = (select group_id from me)
++),
++mine_att as (
++  select b.badge_date as d from badges b
++  where b.student_id = (select id from me) and b.type = 'attendance'
++),
++fst as (select min(d) as d from mine_att),
++-- Calendario: desde su primera clase hasta hoy (o hasta antes de su fecha de pausa)
++cal as (
++  select c.d, exists (select 1 from mine_att a where a.d = c.d) as attended
++  from classes c
++  where (select d from fst) is not null
++    and c.d >= (select d from fst)
++    and ((select paused_on from me) is null or c.d < (select paused_on from me))
++),
++islands as (
++  select d, attended,
++         row_number() over (order by d)
++           - row_number() over (partition by attended order by d) as grp
++  from cal
++),
++runs as (
++  select attended, count(*) as n, max(d) as last_d
++  from islands group by attended, grp
++)
++select jsonb_build_object(
++  'name',        (select name from me),
++  'group',       (select name from mg),
++  'group_token', (select token from mg),
++  'points',      (select points from mine),
++  'done',        (select done from mine),
++  'rank',        (select grk from mine),
++  'of',          (select gn from mine),
++  'global_rank', (select xrk from mine),
++  'global_of',   (select xn from mine),
++  'modules',     coalesce((select j from mods), '[]'::jsonb),
++  'history',     coalesce((select j from hist), '[]'::jsonb),
++  'badges',      coalesce((select jsonb_object_agg(type, n) from bc), '{}'::jsonb),
++  'attendance',  jsonb_build_object(
++    'first_date',  (select d from fst),
++    'paused_on',   (select paused_on from me),
++    'streak',      coalesce((select n from runs
++                             where attended and last_d = (select max(d) from cal)), 0),
++    'best_streak', coalesce((select max(n) from runs where attended), 0),
++    'attended',    (select count(*) from cal where attended),
++    'classes',     coalesce((select jsonb_agg(jsonb_build_object('date', d, 'attended', attended)
++                                              order by d) from cal), '[]'::jsonb)
++  )
++);
++$$;
++
++-- ============================================================
++-- get_group: ranking por puntos totales (actividades + insignias)
++-- ============================================================
++create or replace function public.get_group(p_token text)
++returns jsonb
++language sql stable security definer set search_path = public
++as $$
++with g as (select * from groups where token = p_token),
++acts as (
++  select a.id
++  from modules m
++  join g on m.group_id = g.id
++  join activities a on a.module_id = m.id
++),
++board as (
++  select s.id, s.name, s.token,
++         coalesce((
++           select array_agg(p.activity_id)
++           from progress p join acts on acts.id = p.activity_id
++           where p.student_id = s.id
++         ), '{}') as completed,
++         coalesce((select sum(b.qty) from badges b where b.student_id = s.id), 0) as nbadges
++  from students s join g on s.group_id = g.id
++),
++scored as (
++  select board.*, cardinality(completed) as done,
++         cardinality(completed) * (select pts_per_activity from g)
++           + nbadges * (select pts_per_badge from g) as points
++  from board
++),
++ranked as (
++  select scored.*, rank() over (order by points desc) as rk from scored
++)
++select jsonb_build_object(
++  'name',    (select name from g),
++  'updated', (select max(p.completed_on) from progress p join acts on acts.id = p.activity_id),
++  'modules', coalesce((
++    select jsonb_agg(jsonb_build_object(
++        'id', m.id, 'name', m.name,
++        'activities', coalesce((
++          select jsonb_agg(jsonb_build_object('id', a.id, 'name', a.name) order by a.pos)
++          from activities a where a.module_id = m.id
++        ), '[]'::jsonb)
++      ) order by m.pos)
++    from modules m join g on m.group_id = g.id
++  ), '[]'::jsonb),
++  'students', coalesce((
++    select jsonb_agg(jsonb_build_object(
++        'name', r.name, 'token', r.token, 'done', r.done,
++        'points', r.points, 'rank', r.rk, 'completed', to_jsonb(r.completed)
++      ) order by r.rk, r.name)
++    from ranked r
++  ), '[]'::jsonb)
++);
++$$;
++
++-- ============================================================
++-- get_global: ranking de toda la escuela con insignias
++-- ============================================================
++create or replace function public.get_global()
++returns jsonb
++language sql stable security definer set search_path = public
++as $$
++with tot as (
++  select m.group_id, count(a.id) as total
++  from modules m join activities a on a.module_id = m.id
++  group by m.group_id
++),
++board as (
++  select s.name, s.token, g.name as grp, g.token as gtoken,
++         coalesce(t.total, 0) as total,
++         (select count(*) from progress p where p.student_id = s.id) as done,
++         coalesce((select sum(b.qty) from badges b where b.student_id = s.id), 0) as nb,
++         g.pts_per_activity as ppa, g.pts_per_badge as pbp
++  from students s
++  join groups g on g.id = s.group_id
++  left join tot t on t.group_id = g.id
++),
++scored as (
++  select board.*, done * ppa + nb * pbp as points from board
++),
++ranked as (
++  select scored.*, rank() over (order by points desc) as rk from scored
++)
++select jsonb_build_object(
++  'groups', coalesce((
++    select jsonb_agg(jsonb_build_object('name', name, 'token', token) order by name)
++    from groups
++  ), '[]'::jsonb),
++  'students', coalesce((
++    select jsonb_agg(jsonb_build_object(
++        'name', name, 'token', token,
++        'group', grp, 'group_token', gtoken,
++        'points', points, 'done', done, 'total', total, 'rank', rk
++      ) order by rk, name)
++    from ranked
++  ), '[]'::jsonb)
++);
++$$;

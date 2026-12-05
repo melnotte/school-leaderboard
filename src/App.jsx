@@ -8,6 +8,7 @@ import GroupsTab from './pages/admin/GroupsTab'
 import BackupTab from './pages/admin/BackupTab'
 import ModulesTab from './pages/admin/ModulesTab'
 import ProgressTab from './pages/admin/ProgressTab'
+import BadgesTab from './pages/admin/BadgesTab'
 
 export default function App() {
   return (
@@ -19,6 +20,7 @@ export default function App() {
         <Route path="/admin" element={<Admin />}>
           <Route index element={<Navigate to="progress" replace />} />
           <Route path="progress" element={<ProgressTab />} />
+          <Route path="badges" element={<BadgesTab />} />
           <Route path="modules" element={<ModulesTab />} />
           <Route path="groups" element={<GroupsTab />} />
           <Route path="backup" element={<BackupTab />} />
