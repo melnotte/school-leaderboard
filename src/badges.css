@@ -3,3 +3,105 @@
 .stepper { display: inline-flex; align-items: center; gap: 6px; }
 .stepper b { min-width: 18px; font-size: 16px; font-weight: 900; color: #9ca3af; }
 .stepper .btn-link { padding: 4px 7px; }
+
+/* ---------- Insignias ---------- */
+.badge-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 8px; }
+
+.badge-card {
+  --tier: #d1d5db;
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 18px 12px 14px; text-align: center; color: var(--text);
+  background: #fff; border: 2px solid var(--tier); border-radius: 18px;
+  animation: badge-pop .55s cubic-bezier(.2, 1.4, .4, 1) both;
+  animation-delay: calc(var(--i) * 90ms);
+  transition: transform .18s, box-shadow .18s;
+}
+.badge-card:hover { transform: translateY(-4px) scale(1.03); box-shadow: 0 10px 22px rgba(0, 0, 0, .1); }
+.badge-card:active { transform: scale(.96); }
+.badge-card:focus-visible { outline: 3px solid var(--c); outline-offset: 2px; }
+.badge-card.t-bronze { --tier: #c2742b; }
+.badge-card.t-silver { --tier: #94a3b8; }
+.badge-card.t-gold { --tier: #f59e0b; background: linear-gradient(160deg, #fff 55%, #fef3c7); }
+.badge-card.locked { background: #f9fafb; }
+.badge-card.locked .badge-medal { background: #e5e7eb; color: #9ca3af; }
+.badge-card.locked .badge-count, .badge-card.locked .badge-label { color: var(--muted); }
+
+.badge-medal {
+  position: relative; width: 62px; height: 62px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; margin-bottom: 6px;
+  background: var(--soft); color: var(--c); box-shadow: 0 0 0 4px #fff, 0 0 0 6px var(--tier);
+}
+.badge-card:hover .badge-medal svg { animation: badge-wiggle .5s ease; }
+.badge-card.t-gold .badge-medal::after {
+  content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, .85) 50%, transparent 65%);
+  background-size: 250% 100%; animation: badge-shine 2.8s ease-in-out infinite;
+}
+.badge-count { font-size: 34px; font-weight: 900; line-height: 1; color: var(--c); font-variant-numeric: tabular-nums; }
+.badge-label { font-size: 14px; font-weight: 900; }
+.badge-desc { line-height: 1.25; }
+.badge-tier {
+  margin-top: 6px; font-size: 11px; font-weight: 900; padding: 2px 10px; border-radius: 20px;
+  background: var(--tier); color: #fff;
+}
+.badge-card.locked .badge-tier { background: #e5e7eb; color: var(--muted); }
+.badge-next { color: var(--c); }
+
+/* Chispas al tocar la insignia */
+.burst { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
+.burst i {
+  position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--c); animation: badge-burst .7s ease-out forwards;
+}
+.burst i:nth-child(odd) { background: #f59e0b; }
+
+@keyframes badge-pop { from { opacity: 0; transform: translateY(14px) scale(.7); } to { opacity: 1; transform: none; } }
+@keyframes badge-wiggle { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-16deg) scale(1.15); } 60% { transform: rotate(12deg) scale(1.15); } }
+@keyframes badge-shine { 0% { background-position: 150% 0; } 60%, 100% { background-position: -100% 0; } }
+@keyframes badge-burst { to { transform: rotate(var(--a)) translateY(-52px) scale(.3); opacity: 0; } }
+
+@media (max-width: 640px) {
+  .badge-grid { grid-template-columns: repeat(2, 1fr); }
+}
+/* Para quien tiene desactivadas las animaciones en su dispositivo */
+@media (prefers-reduced-motion: reduce) {
+  .badge-card, .badge-card.t-gold .badge-medal::after, .badge-card:hover .badge-medal svg { animation: none; }
+  .burst i { animation-duration: .01s; }
+}
+
+/* ---------- Asistencia y racha ---------- */
+.attendance { overflow: visible; }
+.streak-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
+.streak-flame { width: 58px; height: 58px; border-radius: 50%; background: #f3f4f6; color: #9ca3af; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.streak-flame.lit { background: #ffedd5; color: #ea580c; }
+.streak-flame.lit svg { fill: #fdba74; transform-origin: 50% 90%; animation: flame 1.4s ease-in-out infinite; }
+.streak-number { font-size: 36px; font-weight: 900; line-height: 1; color: #ea580c; }
+.streak-text { font-size: 16px; font-weight: 900; }
+.streak-sub { display: block; }
+.streak-facts { margin-left: auto; display: grid; gap: 4px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.streak-facts span { display: inline-flex; align-items: center; gap: 6px; }
+.streak-facts b { color: var(--text); }
+
+.cal { list-style: none; display: flex; flex-wrap: wrap; gap: 10px 8px; }
+.cal-cell { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 46px; animation: badge-pop .4s ease both; animation-delay: calc(var(--i) * 35ms); }
+.cal-box { width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; border: 2px dashed #d1d5db; color: #fff; }
+.cal-cell.yes .cal-box { background: var(--green); border: 2px solid var(--green); }
+.cal-cell.streak .cal-box { background: linear-gradient(160deg, #fb923c, #ea580c); border-color: #ea580c; box-shadow: 0 2px 8px rgba(234, 88, 12, .35); }
+.cal-cell.streak small { color: #c2410c; font-weight: 900; }
+.cal-cell.no .cal-box { background: #f9fafb; }
+.cal-range { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 13px; font-weight: 700; color: var(--muted); }
+.cal-range b { color: var(--text); }
+.cal-arrow { color: #9ca3af; }
+
+@keyframes flame { 0%, 100% { transform: scale(1) rotate(-3deg); } 50% { transform: scale(1.12) rotate(3deg); } }
+
+@media (max-width: 640px) {
+  .streak-facts { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cal-cell, .streak-flame.lit svg { animation: none; }
+}
+
+/* ---------- Pausa de estudiantes ---------- */
+.pause { display: inline-flex; align-items: center; gap: 6px; }
+.pause input { margin-bottom: 0; padding: 4px 6px; font-size: 13px; }

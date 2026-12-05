@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ChevronLeft, Star, Users, School, Target, Check, Circle, Flag, Clock } from 'lucide-react'
+import { ChevronLeft, Star, Users, School, Target, Check, Circle, Flag, Clock, Flame } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { formatDate, percent } from '../lib/format'
 import { currentModuleIndex, moduleStatus } from '../lib/modules'
 import Avatar from '../components/Avatar'
 import StatCard from '../components/StatCard'
 import ProgressChart from '../components/ProgressChart'
+import { BADGES } from '../lib/badges'
+import BadgeCard from '../components/BadgeCard'
+import AttendanceCalendar from '../components/AttendanceCalendar'
 
 const STATUS = {
   done: { label: 'Terminado', icon: Check },
@@ -55,8 +58,19 @@ export default function Student() {
         <StatCard icon={Star} value={data.points} label="Puntos" />
         <StatCard icon={Users} value={`${data.rank}° de ${data.of}`} label="Lugar en su grupo" />
         <StatCard icon={School} value={`${data.global_rank}° de ${data.global_of}`} label="Lugar en la escuela" />
+        <StatCard icon={Flame} value={data.attendance?.streak ?? 0} label="Clases seguidas" />
         <StatCard icon={Target} value={`${percent(data.done, total)}%`} label={`${data.done} de ${total} actividades`} />
       </div>
+
+      <h2>Sus insignias</h2>
+      <div className="badge-grid">
+        {BADGES.map((b, i) => (
+          <BadgeCard key={b.key} badge={b} count={data.badges?.[b.key] ?? 0} index={i} />
+        ))}
+      </div>
+
+      <h2>Asistencia</h2>
+      <AttendanceCalendar attendance={data.attendance} />
 
       <h2>Evolución de puntos</h2>
       <div className="card padded"><ProgressChart history={data.history} /></div>

@@ -30,6 +30,13 @@ export default function StudentRow({ student, onChange }) {
     else onChange()
   }
 
+  async function setPause(value) {
+    const { error } = await supabase
+      .from('students').update({ paused_on: value || null }).eq('id', student.id)
+    if (error) setError(error.message)
+    else { setError(''); onChange() }
+  }
+
   return (
     <li>
       <div className="grow">
@@ -55,6 +62,10 @@ export default function StudentRow({ student, onChange }) {
         </>
       ) : (
         <>
+          <label className="pause" title="Si dejó de venir, pon la fecha desde la que está en pausa. Vacío = sigue activo.">
+            <small>En pausa desde</small>
+            <input type="date" value={student.paused_on || ''} onChange={(e) => setPause(e.target.value)} />
+          </label>
           <CopyButton text={studentLink(student.token)} label="Copiar link" />
           <button className="btn-link" onClick={() => setEditing(true)} aria-label="Renombrar">
             <Pencil size={15} />

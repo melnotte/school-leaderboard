@@ -12,7 +12,7 @@ export default function GroupsTab() {
   const load = useCallback(async () => {
     const { data, error } = await supabase
       .from('groups')
-      .select('id, name, token, pts_per_activity, students(id, name, token)')
+      .select('id, name, token, pts_per_activity, students(id, name, token, paused_on)')
       .order('name')
       .order('name', { referencedTable: 'students' })
     if (error) setError(error.message)
